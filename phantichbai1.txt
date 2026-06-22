@@ -1,0 +1,416 @@
+1. Sơ đồ kiến trúc hệ thống
+                    ABC
+                     │
+             BaseAccount (Abstract)
+                     │
+        ┌────────────┴────────────┐
+        │                         │
+SavingsAccount             CreditAccount
+        │
+        │
+DigitalPremiumMixin
+        │
+        └───────────────┐
+                        │
+                 HybridAccount
+
+Trong đó:
+
+BaseAccount là lớp trừu tượng, định nghĩa các thuộc tính và hành vi chung của mọi loại tài khoản.
+SavingsAccount kế thừa BaseAccount để quản lý tài khoản tiết kiệm.
+CreditAccount kế thừa BaseAccount để quản lý tài khoản tín dụng.
+DigitalPremiumMixin là Mixin bổ sung tính năng hoàn tiền.
+HybridAccount kế thừa đồng thời từ SavingsAccount và DigitalPremiumMixin, vì vậy có đầy đủ chức năng của cả hai.
+2. Vai trò từng lớp
+BaseAccount
+
+Là lớp cha trừu tượng.
+
+Chứa các thành phần dùng chung:
+
+tên ngân hàng
+số tài khoản
+tên chủ tài khoản
+số dư
+getter balance
+setter owner_name
+nạp chồng toán tử
+validate số tài khoản
+cập nhật tên ngân hàng
+
+Ngoài ra định nghĩa hai phương thức bắt buộc:
+
+deposit()
+withdraw()
+
+mọi lớp con đều phải triển khai.
+
+SavingsAccount
+
+Đại diện tài khoản tiết kiệm.
+
+Có thêm:
+
+interest_rate
+
+Ghi đè
+
+deposit()
+withdraw()
+
+để:
+
+nạp tiền bình thường
+rút tiền bị tính phí 2%
+
+Có thêm
+
+apply_interest()
+
+để cộng lãi.
+
+CreditAccount
+
+Đại diện tài khoản tín dụng.
+
+Có thêm
+
+credit_limit
+
+Cho phép số dư âm.
+
+Ví dụ
+
+Balance = 0
+
+Rút 5 triệu
+
+Balance = -5 triệu
+
+nhưng
+
+Balance >= -credit_limit
+
+Nếu vượt hạn mức sẽ từ chối giao dịch.
+
+DigitalPremiumMixin
+
+Không kế thừa BaseAccount.
+
+Chỉ cung cấp chức năng
+
+cashback_reward()
+
+Nếu giao dịch lớn hơn
+
+5.000.000
+
+thì hoàn
+
+1%
+HybridAccount
+
+Được tạo bằng Multiple Inheritance.
+
+class HybridAccount(
+    SavingsAccount,
+    DigitalPremiumMixin
+)
+
+Hybrid có:
+
+gửi tiết kiệm
+tính lãi
+hoàn tiền
+nạp rút như Savings
+3. Encapsulation
+
+Thuộc tính
+
+__balance
+
+được khai báo private.
+
+Không cho phép
+
+account.__balance = ...
+
+Mọi truy cập đều phải thông qua
+
+@property balance
+
+Nhờ vậy hệ thống luôn kiểm soát việc thay đổi số dư.
+
+4. Property
+balance
+
+Chỉ đọc
+
+account.balance
+
+Không có setter trực tiếp.
+
+Việc thay đổi số dư chỉ được thực hiện trong
+
+deposit()
+withdraw()
+owner_name
+
+Có setter.
+
+Setter sẽ:
+
+xóa khoảng trắng
+chuyển IN HOA
+
+Ví dụ
+
+"   hoang    van duc "
+
+↓
+
+HOANG VAN DUC
+5. Abstract Method
+
+BaseAccount khai báo
+
+deposit()
+withdraw()
+
+bằng
+
+@abstractmethod
+
+Do đó Python không cho phép tạo
+
+BaseAccount()
+
+Ví dụ
+
+acc = BaseAccount(...)
+
+sẽ sinh
+
+TypeError
+
+đúng yêu cầu đề.
+
+6. Operator Overloading
+add
+
+Cho phép
+
+acc1 + acc2
+
+Kết quả
+
+balance1 + balance2
+
+Ví dụ
+
+10 triệu
+
++
+
+15 triệu
+
+=
+
+25 triệu
+lt
+
+Cho phép
+
+acc1 < acc2
+
+trả về
+
+True
+
+hoặc
+
+False
+
+để so sánh số dư.
+
+7. Multiple Inheritance
+
+HybridAccount kế thừa
+
+SavingsAccount
+
+và
+
+DigitalPremiumMixin
+HybridAccount
+        │
+        ├── SavingsAccount
+        │
+        └── DigitalPremiumMixin
+
+Nhờ vậy một đối tượng Hybrid vừa:
+
+tính lãi
+hoàn tiền
+
+mà không cần viết lại mã nguồn.
+
+8. MRO (Method Resolution Order)
+
+Thứ tự tìm kiếm phương thức của Python:
+
+HybridAccount
+
+↓
+
+SavingsAccount
+
+↓
+
+BaseAccount
+
+↓
+
+DigitalPremiumMixin
+
+↓
+
+object
+
+Ví dụ
+
+account.deposit()
+
+Python sẽ tìm:
+
+HybridAccount
+
+↓
+
+không có
+
+↓
+
+SavingsAccount
+
+↓
+
+tìm thấy
+
+↓
+
+dừng.
+
+Điều này tránh xung đột khi đa kế thừa.
+
+9. Duck Typing
+
+Hệ thống không quan tâm cổng thanh toán thuộc lớp nào.
+
+Chỉ cần có
+
+execute_pay(account, amount)
+
+là sử dụng được.
+
+Ví dụ
+
+VNPayGateway
+ViettelMoneyGateway
+
+hoặc sau này thêm
+
+MoMoGateway
+ZaloPayGateway
+ApplePayGateway
+
+đều không cần sửa lớp BaseAccount.
+
+Đây là ưu điểm lớn của Duck Typing vì hệ thống rất dễ mở rộng.
+
+10. Static Method
+validate_account_number()
+
+Dùng để kiểm tra:
+
+đúng 10 chữ số
+chỉ chứa số
+
+Không cần tạo đối tượng vẫn gọi được
+
+BaseAccount.validate_account_number(...)
+11. Class Method
+update_bank_name()
+
+Cho phép thay đổi
+
+bank_name
+
+cho toàn bộ hệ thống.
+
+Ví dụ
+
+BaseAccount.update_bank_name("VCB")
+
+mọi tài khoản đều hiển thị
+
+VCB
+12. Edge Cases
+
+Hệ thống xử lý đầy đủ các trường hợp đặc biệt:
+
+Edge Case 1
+
+Khởi tạo
+
+BaseAccount()
+
+→ sinh TypeError.
+
+Edge Case 2
+
+Rút vượt hạn mức tín dụng
+
+Ví dụ
+
+Limit
+
+20 triệu
+
+Rút
+
+30 triệu
+
+→ báo
+
+Vượt quá hạn mức thấu chi cho phép
+Edge Case 3
+account + 5
+
+hoặc
+
+account < "hello"
+
+→ trả về
+
+NotImplemented
+
+để Python xử lý đúng chuẩn.
+
+Edge Case 4
+
+Nếu truyền một đối tượng không có
+
+execute_pay()
+
+vào
+
+process_payment()
+
+thì bắt
+
+AttributeError
+
+và hiển thị
+
+Cổng thanh toán không hợp lệ hoặc chưa được tích hợp.
